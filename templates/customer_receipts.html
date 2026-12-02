@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Receipts{% endblock %}
+{% block content %}
+<div class="page-title"><h1>Receipts</h1></div>
+<form class="panel filters" method="get">
+  <label>Search receipts
+    <input type="search" name="q" value="{{ q }}" placeholder="Supplier, purchase order, receipt or part">
+  </label>
+  <button>Search</button>
+</form>
+<section class="panel table-wrap">
+  <table>
+    <thead><tr><th scope="col">Receipt</th><th scope="col">Supplier</th><th scope="col">Received</th><th scope="col">Purchase order</th><th scope="col">Delivery reference</th></tr></thead>
+    <tbody>
+      {% for receipt in page %}
+      <tr>
+        <th scope="row"><a href="{% url 'customer_receipt_detail' receipt.pk %}">{{ receipt.number }}</a></th>
+        <td>{{ receipt.supplier|default:"—" }}</td>
+        <td>{{ receipt.received_date|default:"—" }}</td>
+        <td>{{ receipt.po_number|default:"—" }}</td>
+        <td>{{ receipt.reference|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">No matching posted receipts.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% include "pagination.html" %}
+{% endblock %}
