@@ -8,7 +8,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import content_disposition_header
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 from .models import InboundReceipt, ReceiptDocument, ReceiptGroup, Part, Stock
 from .views import access, ctx
 from .services import WorkflowError
@@ -52,11 +52,7 @@ class ReceiptForm(forms.ModelForm):
         return self.cleaned_data["po_number"].strip().upper()
 
 
-@access(warehouse=True)
-def receipts(request):
-    q = request.GET.get("q", "").strip()
-    status = request.GET.get("status", "")
-    qs = InboundReceipt.objects.select_related("email", "group", "created_by")
+def search_receipts(qs, q):
     if q:
         qs = qs.filter(
             Q(supplier__icontains=q)
@@ -66,6 +62,58 @@ def receipts(request):
             | Q(id__icontains=q.replace("RCV-", "").replace("-", ""))
             | Q(lines__sku__icontains=q)
         ).distinct()
+    return qs
+
+
+@access()
+@require_safe
+def customer_receipts(request):
+    q = request.GET.get("q", "").strip()
+    receipts = (
+        InboundReceipt.objects.filter(status="POSTED")
+        .only("supplier", "received_date", "po_number", "reference")
+        .order_by("-received_date", "-posted_at", "pk")
+    )
+    return render(
+        request,
+        "customer_receipts.html",
+        ctx(
+            request,
+            page=Paginator(search_receipts(receipts, q), 40).get_page(
+                request.GET.get("page")
+            ),
+            q=q,
+        ),
+    )
+
+
+@access()
+@require_safe
+def customer_receipt_detail(request, pk):
+    receipt = get_object_or_404(
+        InboundReceipt.objects.only(
+            "supplier", "received_date", "po_number", "reference"
+        ),
+        pk=pk,
+        status="POSTED",
+    )
+    lines = receipt.lines.order_by("pk").values(
+        "sku", "description", "po_number", "quantity", "accepted_quantity"
+    )
+    return render(
+        request,
+        "customer_receipt_detail.html",
+        ctx(request, receipt=receipt, lines=lines),
+    )
+
+
+@access(warehouse=True)
+def receipts(request):
+    q = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "")
+    qs = search_receipts(
+        InboundReceipt.objects.select_related("email", "group", "created_by"), q
+    )
     vendor = request.GET.get("vendor", "").strip()
     po = request.GET.get("po", "").strip()
     if vendor:

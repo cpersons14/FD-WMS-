@@ -333,6 +333,41 @@ class ReceivingTests(TestCase):
         c.force_login(self.wh)
         self.assertEqual(c.post("/receipts/new/", {}).status_code, 403)
 
+    def test_customer_can_search_and_view_only_posted_receipt_summaries(self):
+        receipt = self.posted(
+            rows=[self.row(line_po="000123", note="Internal line note")],
+            uploads=read_uploads([self.pdf()]),
+        )
+        draft = self.draft()
+        clarification = self.draft(status="CLARIFY")
+        list_url = "/inbound-receipts/"
+        detail_url = f"{list_url}{receipt.pk}/"
+        self.assertEqual(self.client.get(detail_url).status_code, 302)
+        outsider = get_user_model().objects.create_user("outside")
+        self.client.force_login(outsider)
+        self.assertEqual(self.client.get(detail_url).status_code, 403)
+        self.client.force_login(self.fd)
+        response = self.client.get(list_url, {"q": "000123"})
+        self.assertContains(response, receipt.number)
+        response = self.client.get(list_url)
+        self.assertNotContains(response, draft.number)
+        self.assertNotContains(response, clarification.number)
+        for internal in (draft, clarification):
+            self.assertEqual(
+                self.client.get(f"{list_url}{internal.pk}/").status_code, 404
+            )
+        response = self.client.get(detail_url)
+        for value in ("BOL001", "0012", "Shelf", "000123", "25"):
+            self.assertContains(response, value)
+        for private in (
+            "Internal line note",
+            "No shortage",
+            "bol.pdf",
+            "copy@example.com",
+        ):
+            self.assertNotContains(response, private)
+        self.assertEqual(self.client.post(detail_url).status_code, 405)
+
     def test_office_pages_document_headers_and_submit_from_form(self):
         self.client.force_login(self.wh)
         self.assertEqual(self.client.get("/receipts/new/").status_code, 200)

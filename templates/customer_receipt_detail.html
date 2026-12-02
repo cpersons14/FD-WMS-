@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ receipt.number }}{% endblock %}
+{% block content %}
+<div class="page-title">
+  <div><h1>Receipt details</h1><p class="receipt-number">{{ receipt.number }}</p></div>
+  <a href="{% url 'customer_receipts' %}">All receipts</a>
+</div>
+<section class="panel">
+  <h2>{{ receipt.supplier|default:"Supplier not supplied" }}</h2>
+  <dl>
+    <dt>Received</dt><dd>{{ receipt.received_date|default:"—" }}</dd>
+    <dt>Purchase order</dt><dd>{{ receipt.po_number|default:"—" }}</dd>
+    <dt>Delivery reference</dt><dd>{{ receipt.reference|default:"—" }}</dd>
+  </dl>
+</section>
+<section class="panel table-wrap">
+  <h2>Received items</h2>
+  <table>
+    <thead><tr><th scope="col">Part</th><th scope="col">Purchase order</th><th scope="col">Received (eaches)</th><th scope="col">Accepted (eaches)</th></tr></thead>
+    <tbody>
+      {% for line in lines %}
+      <tr>
+        <th scope="row">{{ line.sku }}<small>{{ line.description }}</small></th>
+        <td>{{ line.po_number|default:"—" }}</td>
+        <td>{{ line.quantity|floatformat:"-3" }}</td>
+        <td>{{ line.accepted_quantity|floatformat:"-3" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4">No receipt lines.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

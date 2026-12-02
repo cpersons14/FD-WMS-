@@ -30,6 +30,12 @@ from warehouse import extra_views as e
 from warehouse import receiving_views as r
 
 urlpatterns += [
+    path("inbound-receipts/", r.customer_receipts, name="customer_receipts"),
+    path(
+        "inbound-receipts/<uuid:pk>/",
+        r.customer_receipt_detail,
+        name="customer_receipt_detail",
+    ),
     path("receipts/", r.receipts, name="receipts"),
     path("receipts/new/", r.receipt_edit, name="receipt_new"),
     path("receipts/<uuid:pk>/", r.receipt_detail, name="receipt_detail"),
