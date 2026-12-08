@@ -73,8 +73,6 @@ for(let layer=0;layer<3;layer++){
  const corners=[[b.x+33,b.y,b.z+47.4],[b.x+42,b.y,b.z+47.4],[b.x+42,b.y+59,b.z+47.4],[b.x+33,b.y+59,b.z+47.4]].map(p=>local(...p));polygon(corners,'#dfc398');}
 }
 loadBrandingAndFilm();
-// Label the station decks without attaching text to the spinning load.
-ctx.textAlign='center';ctx.font='700 13px Helvetica, Arial, sans-serif';ctx.fillStyle='#023171';ctx.fillText('S3PL',296,470);ctx.font='10px Helvetica, Arial, sans-serif';ctx.fillStyle='#626262';ctx.fillText('TURNTABLE 01',296,490);ctx.fillText('TURNTABLE 02',704,490);
 }
 function tick(time){if(last&&!paused)angle+=((time-last)/1000)*(Math.PI*2/14);last=time;draw();if(!paused&&!document.hidden)raf=requestAnimationFrame(tick)}
 function sync(){cancelAnimationFrame(raf);last=0;button.textContent=paused?'Play animation':'Pause animation';button.setAttribute('aria-pressed',String(paused));draw();if(!paused&&!document.hidden)raf=requestAnimationFrame(tick)}
